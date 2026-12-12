@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Inicio</title>
+<meta name="viewport" content="width=1920">
+<style>
+  :root {
+    --fondo: #7a1fb0;
+    --texto: #ffffff;
+    --suave: #ffe9d6;
+    --cristal: rgba(28, 10, 58, .58);
+    --foco: #ffffff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; color: var(--texto); }
+  /* Fondo fijo: la tele lo dibuja una sola vez. */
+  html {
+    background:
+      radial-gradient(1100px 800px at 4% 0%, #ff5f6d 0%, rgba(255, 95, 109, 0) 100%),
+      radial-gradient(1200px 800px at 78% -8%, #ff9f2e 0%, rgba(255, 159, 46, 0) 100%),
+      radial-gradient(1100px 900px at 104% 88%, #00b8a9 0%, rgba(0, 184, 169, 0) 100%),
+      radial-gradient(1200px 800px at 22% 108%, #1f6bff 0%, rgba(31, 107, 255, 0) 100%),
+      var(--fondo);
+  }
+  body {
+    font-family: "SamsungOneUI", "Samsung One", "Segoe UI", system-ui, sans-serif;
+    display: grid; grid-template-rows: auto 1fr auto; padding: 72px 96px 60px;
+  }
+  header { display: flex; align-items: baseline; gap: 36px; }
+  #hora { font-size: 132px; font-weight: 300; line-height: 1; letter-spacing: -4px; font-variant-numeric: tabular-nums; }
+  #fecha { font-size: 38px; font-weight: 600; color: var(--suave); }
+  main { align-self: center; display: grid; gap: 40px; }
+  .fila { display: grid; gap: 32px; }
+  #grandes { grid-template-columns: repeat(4, 1fr); }
+  #pequenas { grid-template-columns: repeat(7, 1fr); gap: 24px; }
+  button {
+    font: inherit; border: 0; cursor: pointer; border-radius: 20px;
+    outline: 6px solid transparent; outline-offset: 6px;
+    transition: transform .12s ease-out;
+  }
+  button:focus { outline-color: var(--foco); transform: scale(1.04); }
+  #grandes button { height: 300px; font-size: 58px; font-weight: 700; background: var(--c); color: var(--t); display: grid; place-content: center; gap: 10px; }
+  #grandes small { font-size: 28px; font-weight: 400; opacity: .8; }
+  #pequenas button { height: 124px; font-size: 32px; font-weight: 600; background: var(--cristal); color: var(--texto); }
+  footer { display: flex; align-items: center; justify-content: space-between; min-height: 76px; }
+  #aviso { font-size: 32px; color: var(--suave); }
+  #aviso.fallo { color: #ffd9d0; font-weight: 600; }
+  #liberar { height: 76px; padding: 0 36px; font-size: 30px; font-weight: 600; background: var(--cristal); color: var(--texto); }
+  #liberar[hidden] { display: none; }
+</style>
+</head>
+<body>
+<header><div id="hora"></div><div id="fecha"></div></header>
+<main>
+  <div class="fila" id="grandes"></div>
+  <div class="fila" id="pequenas"></div>
+</main>
+<footer>
+  <p id="aviso" role="status"></p>
+  <button id="liberar" hidden>Liberar memoria</button>
+</footer>
+<script>
+(function () {
+  'use strict';
+  var AYUDA = 'http://127.0.0.1:8099';
+  var TIZENBREW = 'ws://127.0.0.1:8081';
+  var TIZENTUBE = 'npm/@foxreis/tizentube';
+
+  var GRANDES = [
+    { id: '3201907018807', nombre: 'Netflix', c: '#000000', t: '#e50914' },
+    { id: '3202301029760', nombre: 'HBO Max', c: '#2b1a6b', t: '#ffffff' },
+    { id: '3201910019365', nombre: 'Prime Video', c: '#0f79af', t: '#ffffff' },
+    { modulo: TIZENTUBE, nombre: 'YouTube', nota: 'sin anuncios', c: '#f6efe4', t: '#c4001a' }
+  ];
+  var PEQUENAS = [
+    { id: '3201901017640', nombre: 'Disney+' },
+    { id: 'PzkKxRdFT6.TV3', nombre: '3Cat' },
+    { id: 'ubrNshqKcU.ALaCarta', nombre: 'RTVE Play' },
+    { id: 'Y7yjOduDyF.Atresplayer', nombre: 'Atresplayer' },
+    { id: 'yu1NM3vHsU.DAZN', nombre: 'DAZN' },
+    { id: 'rJeHak5zRg.Spotify', nombre: 'Spotify' },
+    { id: 'Jz7aUrV2Q4.Twitch', nombre: 'Twitch' }
+  ];
+
+  var $ = function (id) { return document.getElementById(id); };
+  var aviso = $('aviso'), liberar = $('liberar'), reloj;
+
+  function decir(texto, fallo) {
+    clearTimeout(reloj);
+    aviso.textContent = texto;
+    aviso.className = fallo ? 'fallo' : '';
+    if (texto) reloj = setTimeout(function () { decir(''); }, 8000);
+  }
+
+  function pintar(lista, caja) {
+    lista.forEach(function (app) {
+      var b = document.createElement('button');
+      b.textContent = app.nombre;
+      b.dataset.clave = app.nombre;
+      if (app.nota) { var s = document.createElement('small'); s.textContent = app.nota; b.appendChild(s); }
+      if (app.c) { b.style.setProperty('--c', app.c); b.style.setProperty('--t', app.t); }
+      b.addEventListener('click', function () { abrir(app); });
+      caja.appendChild(b);
+    });
+  }
+
+  function ayuda(ruta) {
+    return fetch(AYUDA + ruta).then(function (r) { return r.json(); });
+  }
+
+  function abrir(app) {
+    decir('Abriendo ' + app.nombre + '…');
+    var orden = app.modulo ? abrirModulo(app.modulo)
+      : ayuda('/abrir?id=' + app.id).then(function (r) { if (!r.abierta) throw new Error('rechazada'); });
+    orden.catch(function () { decir(app.nombre + ' no se ha abierto. Pulsa OK otra vez.', true); });
+  }
+
+  // TizenBrew necesita saber qué módulo se abre para poner el bloqueo de anuncios.
+  function abrirModulo(nombre) {
+    return new Promise(function (bien, mal) {
+      var ws = new WebSocket(TIZENBREW);
+      var limite = setTimeout(function () { ws.close(); mal(new Error('sin respuesta')); }, 8000);
+      ws.onerror = function () { clearTimeout(limite); mal(new Error('sin conexión')); };
+      ws.onopen = function () { ws.send(JSON.stringify({ type: 4 })); };
+      ws.onmessage = function (m) {
+        var d = JSON.parse(m.data);
+        if (d.type !== 4) return;
+        if (!d.payload) return setTimeout(function () { ws.send(JSON.stringify({ type: 4 })); }, 500);
+        clearTimeout(limite);
+        var mod = d.payload.filter(function (x) { return x.fullName === nombre; })[0];
+        if (!mod || !mod.appPath) return mal(new Error('falta el módulo'));
+        ws.send(JSON.stringify({ type: 5, payload: mod }));
+        bien();
+        setTimeout(function () { location.href = mod.appPath; }, 150);
+      };
+    });
+  }
+
+  function verMemoria(m) {
+    liberar.hidden = false;
+    liberar.textContent = m ? 'Liberar memoria (' + m.libre + ' MB libres)' : 'Liberar memoria';
+  }
+
+  liberar.addEventListener('click', function () {
+    decir('Cerrando las apps que no usas…');
+    ayuda('/limpiar').then(function (d) {
+      verMemoria(d.memoria);
+      decir(d.cerradas.length ? 'Cerradas: ' + d.cerradas.join(', ') + '.' : 'No hay apps abiertas en segundo plano.');
+    }).catch(function () { decir('No se ha podido liberar memoria. Pulsa OK otra vez.', true); });
+  });
+
+  function hora() {
+    var d = new Date();
+    $('hora').textContent = d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+    $('fecha').textContent = d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+  }
+
+  function filas() {
+    return [$('grandes'), $('pequenas'), document.querySelector('footer')].map(function (c) {
+      return [].slice.call(c.querySelectorAll('button:not([hidden])'));
+    }).filter(function (f) { return f.length; });
+  }
+  function centro(b) { var r = b.getBoundingClientRect(); return r.left + r.width / 2; }
+  function enfocar(b) { if (b) { b.focus(); try { localStorage.ultima = b.dataset.clave || ''; } catch (e) {} } }
+
+  document.addEventListener('keydown', function (e) {
+    var f = filas(), y = -1, x = -1;
+    f.forEach(function (fila, i) { var k = fila.indexOf(document.activeElement); if (k >= 0) { y = i; x = k; } });
+    if (e.keyCode >= 37 && e.keyCode <= 40) {
+      e.preventDefault();
+      if (y < 0) return enfocar(f[0][0]);
+      if (e.keyCode === 37) enfocar(f[y][x - 1]);
+      if (e.keyCode === 39) enfocar(f[y][x + 1]);
+      var otra = f[y + (e.keyCode === 40 ? 1 : e.keyCode === 38 ? -1 : NaN)];
+      if (otra) {
+        var c = centro(f[y][x]);
+        enfocar(otra.slice().sort(function (a, b) { return Math.abs(centro(a) - c) - Math.abs(centro(b) - c); })[0]);
+      }
+    }
+    // Tecla OK del mando.
+    if (e.keyCode === 13 && !e.repeat) { e.preventDefault(); if (y >= 0) f[y][x].click(); }
+    // El botón Atrás no cierra la página de inicio.
+    if (e.keyCode === 10009) e.preventDefault();
+  });
+
+  function actualizar() {
+    hora();
+    ayuda('/estado').then(function (d) { verMemoria(d.memoria); }).catch(function () {});
+  }
+
+  // El servicio puede tardar unos segundos en arrancar. La página lo intenta durante 20 segundos.
+  function primeraLimpieza(intentos) {
+    ayuda('/limpiar').then(function (d) { verMemoria(d.memoria); }).catch(function () {
+      if (intentos > 1) setTimeout(function () { primeraLimpieza(intentos - 1); }, 1000);
+    });
+  }
+
+  pintar(GRANDES, $('grandes'));
+  pintar(PEQUENAS, $('pequenas'));
+  hora();
+  primeraLimpieza(20);
+  setInterval(hora, 10000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { decir(''); actualizar(); } });
+
+  var ultima = ''; try { ultima = localStorage.ultima || ''; } catch (e) {}
+  enfocar(document.querySelector('button[data-clave="' + ultima + '"]') || $('grandes').firstChild);
+})();
+</script>
+</body>
+</html>

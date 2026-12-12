@@ -1,0 +1,20 @@
+{
+  "name": "inicio-tele",
+  "appName": "Inicio",
+  "version": "1.0.0",
+  "description": "Página de inicio ligera para teles Samsung con TizenBrew.",
+  "packageType": "app",
+  "appPath": "index.html",
+  "serviceFile": "service.js",
+  "keys": [
+    "MediaPlayPause",
+    "MediaPlay",
+    "MediaPause",
+    "MediaStop",
+    "MediaFastForward",
+    "MediaRewind",
+    "MediaTrackNext",
+    "MediaTrackPrevious"
+  ],
+  "license": "MIT"
+}
